@@ -1,0 +1,1178 @@
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ──────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{natbib}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!70!black,
+  citecolor=green!50!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newtheorem{definition}{Definition}
+
+% ── Title ─────────────────────────────────────────────────
+\title{%
+  Do Eigenspectrum-Equalizing Optimizers Promote\\
+  Memorization and Sharper Minima?\\[6pt]
+  \large A Critical Survey of Shampoo, Muon, SOAP, and Sophia:\\
+  Spectral Geometry, Implicit Bias, and Generalization%
+}
+\author{}
+\date{\today}
+
+% ══════════════════════════════════════════════════════════
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A new generation of preconditioned optimizers---Shampoo, Muon, SOAP, and
+Sophia---has demonstrated faster convergence than AdamW and SGD by
+exploiting curvature information to equalize gradient updates across the
+eigenspectrum.  Their central mechanism amplifies parameter directions
+associated with small eigenvalues of the gradient covariance or Hessian.
+We survey these formulations and examine a potentially concerning
+side-effect: \emph{does amplifying low-eigenvalue directions promote
+memorization and drive optimization toward sharper minima, thereby
+degrading out-of-distribution generalization?}
+
+We marshal three independent lines of evidence supporting this concern:
+(i)~recent KFAC decompositions reveal that memorized content resides in
+low-curvature directions while generalizable reasoning occupies
+high-curvature directions~\citep{merullo2025memorization};
+(ii)~eigenvalue equalization destroys the anisotropic noise structure
+that enables SGD to escape sharp
+minima~\citep{zhou2020sgd_adam,zhu2019anisotropic}; and
+(iii)~adaptive methods bypass the Edge-of-Stability sharpness control,
+advancing into regions of arbitrarily high Euclidean
+curvature~\citep{cohen2022adaptive_eos}.  However, we also review
+substantial counterarguments: the sharpness--generalization link is
+contested~\citep{dinh2017sharp,andriushchenko2023modern}, different
+optimizers minimize fundamentally different sharpness
+measures~\citep{li2025adam_sharpness}, Transformers \emph{require}
+eigenvalue equalization due to extreme block
+heterogeneity~\citep{zhang2024transformers_adam}, and Muon's implicit
+spectral norm constraint provides
+regularization~\citep{chen2025muon_spectral}.  We identify the critical
+empirical gap---no study has directly compared Hessian eigenspectra and
+KFAC memorization decomposition across this family of optimizers---and
+propose a concrete experimental program to resolve the question.
+\end{abstract}
+
+% ══════════════════════════════════════════════════════════
+\section{Introduction}
+\label{sec:intro}
+
+The optimization landscape of deep neural networks possesses a
+distinctive spectral structure.  The Hessian of the training loss
+exhibits a large ``bulk'' of eigenvalues concentrated near zero,
+containing $>$99.9\% of all eigenvalues, and a small set of outlier
+eigenvalues that are orders of magnitude
+larger~\citep{sagun2016eigenvalues,sagun2017empirical,ghorbani2019hessian,yao2020pyhessian}.
+\citet{papyan2019hierarchical} showed that these outliers possess a
+three-level hierarchy directly related to class structure: roughly $C-1$
+outliers (for $C$ classes), then $\sim C^2$ secondary outliers, with the
+main bulk on the left.  Critically,
+\citet{fort2019emergent} and \citet{gurari2018tiny_subspace}
+demonstrated that gradient descent confines its updates to the tiny
+subspace spanned by these outlier eigenvectors---the vast bulk of
+low-eigenvalue directions receives negligible gradient signal during
+standard training.
+
+First-order methods interact with this spectrum implicitly: SGD's
+stochastic noise is \emph{anisotropic} and naturally aligned with
+high-curvature directions, enabling efficient escape from sharp
+basins~\citep{zhu2019anisotropic,jastrzebski2018three_factors}.  Adam's
+coordinate-wise adaptation provides a diagonal approximation to
+inverse-Hessian preconditioning~\citep{li2025adam_sharpness}.  Recently,
+a class of more aggressive preconditioned optimizers has gained traction:
+\textbf{Shampoo}~\citep{gupta2018shampoo,anil2020scalable},
+\textbf{Muon}~\citep{jordan2024muon,bernstein2024deriving},
+\textbf{SOAP}~\citep{vyas2024soap}, and
+\textbf{Sophia}~\citep{liu2024sophia}.  These methods share a common
+mechanism: they rescale gradient updates across the eigenspectrum,
+amplifying directions where the gradient covariance or Hessian has small
+eigenvalues.  The motivation is well-grounded---Newton-type methods
+achieve condition-number-independent convergence by equalizing effective
+step sizes~\citep{ma2025muon_preconditioning}.
+
+However, this raises a natural concern that we can now state with
+unprecedented precision.  \citet{merullo2025memorization} recently used
+KFAC decompositions to show that the low-eigenvalue bulk of the Hessian
+encodes \emph{memorized, data-specific} information, while
+high-eigenvalue outliers encode \emph{generalizable reasoning}.  If
+preconditioned optimizers amplify updates precisely in the memorization
+directions, they may:
+\begin{enumerate}[nosep]
+  \item preferentially optimize memorized content over generalizable
+        features;
+  \item converge to sharper minima in the Euclidean metric (even if flat
+        in their own preconditioned metric);
+  \item degrade out-of-distribution (OOD) generalization despite
+        superior training-loss convergence.
+\end{enumerate}
+
+This survey critically examines this three-part hypothesis.  We review
+the optimizer formulations and their spectral geometry
+(\S\ref{sec:optimizers}), the evidence linking the Hessian bulk to
+memorization (\S\ref{sec:memorization}), the mechanistic arguments for
+why eigenvalue equalization may promote sharpness
+(\S\ref{sec:mechanisms}), the sharpness properties of these optimizers'
+minima (\S\ref{sec:sharpness}), the OOD generalization evidence
+(\S\ref{sec:ood}), the theoretical perspective including connections to
+$\mu$P\@{} (\S\ref{sec:theory}), counterarguments and nuances
+(\S\ref{sec:counter}), mitigating mechanisms
+(\S\ref{sec:mitigation}), and open questions
+(\S\ref{sec:open}).
+
+% ══════════════════════════════════════════════════════════
+\section{Optimizer Formulations and Spectral Geometry}
+\label{sec:optimizers}
+
+We review each optimizer's update rule, characterize how it interacts
+with the eigenspectrum, and place all four within a unifying
+spectral-descent framework.
+
+% ──────────────────────────────────────────────────────────
+\subsection{Shampoo: Kronecker-Factored Preconditioning}
+\label{sec:shampoo}
+
+Shampoo~\citep{gupta2018shampoo} maintains Kronecker-factored
+preconditioners for weight matrices.  For a weight matrix $W \in
+\mathbb{R}^{m \times n}$ with gradient $G_t$ at step $t$, it
+accumulates left and right statistics:
+\begin{align}
+  L_t &= L_{t-1} + G_t G_t^\top, \qquad
+  R_t = R_{t-1} + G_t^\top G_t,
+\end{align}
+and applies the preconditioned update:
+\begin{equation}
+  W_{t+1} = W_t - \eta \, L_t^{-1/p}\, G_t \, R_t^{-1/p},
+\end{equation}
+where $p = 4$ originally and $p = 2$ in
+practice~\citep{anil2020scalable}.  The Kronecker product
+$L^{-1/2} \otimes R^{-1/2}$ approximates the inverse square root of the
+full gradient covariance, and
+\citet{morwani2024shampoo_perspective} showed that the square of
+Shampoo's Kronecker approximation is equivalent to a single step of the
+power iteration for the \emph{optimal} Kronecker-product approximation
+of the full preconditioner.
+
+\paragraph{Eigenspectrum effect.}
+If $L = Q_L \Lambda_L Q_L^\top$, then $L^{-1/2}$ scales each
+eigendirection $i$ by $\lambda_i^{-1/2}$.  Directions with small
+eigenvalues (historically small gradient magnitude) receive
+\emph{amplified} updates proportional to $\lambda_i^{-1/2}$.  This is
+the classical Newton-type equalization: it accelerates convergence in
+flat directions but also amplifies noise where signal is weak.
+
+\paragraph{Relationship to KFAC and natural gradient.}
+Shampoo's Kronecker structure mirrors that of
+KFAC~\citep{martens2015kfac}, which factors the Fisher information
+matrix per layer as $A \otimes S$ (input covariance $\times$ output
+gradient covariance).  For a single linear layer $y = Wx$, the two
+factorizations coincide up to scaling.  However, Shampoo is
+model-agnostic and does not require knowledge of the computation graph,
+making it applicable to arbitrary tensor parameters.
+
+% ──────────────────────────────────────────────────────────
+\subsection{Muon: Maximal Eigenvalue Equalization via Spectral Descent}
+\label{sec:muon}
+
+Muon~\citep{jordan2024muon} performs steepest descent under the spectral
+(Schatten-$\infty$) norm.  Given the momentum buffer $M_t$, the update
+is its \emph{polar factor}:
+\begin{equation}
+  \text{If } M_t = U \Sigma V^\top, \quad
+  \text{then update} \; \Delta W_t = U V^\top.
+\end{equation}
+In practice, the SVD is replaced by 5 iterations of a Newton--Schulz
+method using a tuned quintic polynomial
+$\phi(x) = 3.4445x - 4.7750x^3 + 2.0315x^5$ that drives all singular
+values toward~1.
+
+\paragraph{Bernstein's derivation.}
+\citet{bernstein2024deriving} provides a principled derivation in four
+steps: (1)~metrize linear layers with the RMS-to-RMS operator norm;
+(2)~bound output perturbations:
+$\|\delta y\|_{\mathrm{RMS}} \leq \|\delta W\|_{\mathrm{op}} \cdot
+\|x\|_{\mathrm{RMS}}$; (3)~dualize the gradient via the nuclear norm
+(the dual of the spectral norm), yielding $\Delta W \propto UV^\top$;
+(4)~approximate via Newton--Schulz.  Bernstein explicitly notes that
+this framework ``deliberately avoids second-order information''---Muon
+uses only first-order gradients, geometrically normalized.
+
+\paragraph{Implicit constraint.}
+\citet{chen2025muon_spectral} show that Muon with decoupled weight decay
+implicitly solves a constrained optimization problem enforcing
+$\sigma_{\max}(W) \leq 1/\lambda$, where $\lambda$ is the weight decay
+coefficient.  This spectral norm constraint acts as regularization,
+bounding the maximum singular value of weights---but it operates on
+\emph{weights}, not on the \emph{Hessian eigenvalues of the loss}.
+
+\paragraph{Eigenspectrum effect.}
+Muon is the \emph{most aggressive} eigenspectrum equalizer: it sets
+\emph{all} singular values to 1, regardless of their original magnitude.
+A direction with singular value $10^{-3}$ is amplified by $10^3$
+relative to the dominant direction.
+\citet{ma2025muon_preconditioning} show this achieves
+condition-number-free convergence for matrix factorization and in-context
+learning: the iteration complexity becomes \emph{independent} of the
+condition number.  The cost is maximal noise amplification in low-signal
+directions---directions that, as we shall see in
+\S\ref{sec:memorization}, encode memorized content.
+
+\paragraph{Relationship to Shampoo.}
+Muon with momentum turned off is an ``accumulation-free Shampoo'': if
+one removes Shampoo's temporal accumulation of gradient statistics, the
+resulting update reduces to orthogonalization of the
+gradient~\citep{jordan2024muon}.
+\citet{eschenhagen2026clarifying} formalize this: Shampoo's updates are
+``time-averaged semi-orthogonal in expectation,'' while Muon enforces
+exact semi-orthogonality at every step.  The relationship between
+Shampoo and Muon is thus analogous to that between Adam and
+Signum (sign descent).
+
+% ──────────────────────────────────────────────────────────
+\subsection{SOAP: Variance-Adapted Spectral Preconditioning}
+\label{sec:soap}
+
+SOAP~\citep{vyas2024soap} observes that Shampoo with power $1/2$ is
+equivalent to running Adafactor in Shampoo's eigenbasis.  It replaces
+Adafactor with full Adam:
+\begin{enumerate}[nosep]
+  \item Compute eigenbases $Q_L, Q_R$ of Shampoo's $L, R$ matrices
+        (every $k$ steps).
+  \item Project the gradient: $G' = Q_L^\top G \, Q_R$.
+  \item Run Adam on $G'$ in the rotated space with per-coordinate
+        second moment $V'$.
+  \item Project back: $\Delta W = Q_L \left(M'/ (\sqrt{V'} + \epsilon)
+        \right) Q_R^\top$.
+\end{enumerate}
+
+\paragraph{Eigenspectrum effect.}
+SOAP inherits Shampoo's rotation into the curvature eigenbasis but
+\emph{moderates} the amplification through Adam's variance tracking.
+Directions with low signal will also have low second-moment estimates
+$V'_{ij}$, so the effective amplification is controlled by the
+signal-to-noise ratio rather than the raw eigenvalue magnitude.
+
+\paragraph{The variance-adaptation decomposition.}
+\citet{frans2025matrix_whitening} provide a crucial empirical
+decomposition of matrix-whitening optimizers into two independent
+components: \textbf{spectral normalization} (rotating into the
+eigenbasis and equalizing singular values) and \textbf{variance
+adaptation} (per-coordinate scaling by signal-to-noise).  They find
+that Muon achieves the most accurate spectral descent (singular values
+clustered at $\pm 1$) yet SOAP outperforms it empirically.  The
+conclusion: ``variance adaptation is the overlooked ingredient'' that
+explains SOAP's advantage.  This suggests that \emph{perfect}
+eigenvalue equalization (as in Muon) discards useful information that
+Adam's variance tracking preserves.
+
+% ──────────────────────────────────────────────────────────
+\subsection{Sophia: Clipped Second-Order Descent}
+\label{sec:sophia}
+
+Sophia~\citep{liu2024sophia} uses a diagonal Hessian estimate
+$\hat{h}_t$ (via Hutchinson or Gauss--Newton--Bartlett estimators) with
+element-wise clipping:
+\begin{equation}
+  \theta_{t+1}
+    = \theta_t
+      - \eta\;\mathrm{clip}\!\left(
+          \frac{m_t}{\max(\gamma \hat{h}_t,\,\epsilon)},\;\rho
+        \right),
+\end{equation}
+where $\mathrm{clip}(z,\rho) = \max(\min(z,\rho),-\rho)$.
+
+\paragraph{Eigenspectrum effect.}
+Sophia deliberately \emph{limits} eigenspectrum amplification.  In flat
+directions (small $\hat{h}_i$), the division would produce a large
+update, but clipping caps it at $\eta\rho$, effectively falling back to
+sign-SGD\@.  In sharp directions (large $\hat{h}_i$), full Newton-style
+preconditioning applies.  This asymmetric treatment---reducing updates in
+sharp directions more than amplifying in flat ones---distinguishes
+Sophia from the full-equalization approach of Muon and Shampoo.
+
+% ──────────────────────────────────────────────────────────
+\subsection{Unifying Framework: Steepest Descent Under Different Norms}
+
+\citet{bernstein2024old} show that all these optimizers can be
+understood as steepest descent under different norms, after switching off
+exponential moving averages:
+\begin{itemize}[nosep]
+  \item \textbf{SGD}: steepest descent under the Frobenius ($\ell_2$)
+        norm;
+  \item \textbf{Adam} (without EMA): sign gradient descent = steepest
+        descent under the $\ell_\infty$ norm;
+  \item \textbf{Shampoo} (without accumulation): steepest descent under
+        the spectral norm;
+  \item \textbf{Muon}: steepest descent under the spectral norm with
+        momentum.
+\end{itemize}
+Each norm encodes different ``prior beliefs'' about parameter geometry.
+The spectral norm used by Muon and Shampoo measures the largest singular
+value, which~\citet{yang2023spectral_condition} identified as the
+correct quantity to control for \emph{feature learning} in neural
+networks (see \S\ref{sec:mup}).
+
+% ──────────────────────────────────────────────────────────
+\subsection{Summary of Amplification Aggressiveness}
+
+\begin{table}[h]
+\centering
+\caption{Eigenspectrum amplification behavior across optimizers.}
+\label{tab:amplification}
+\begin{tabular}{@{}lllp{4.5cm}@{}}
+\toprule
+\textbf{Optimizer} & \textbf{Scaling of eigendir.\ $i$} &
+  \textbf{Aggressiveness} & \textbf{Safety mechanism} \\
+\midrule
+SGD        & Uniform ($=1$)               & None       & Anisotropic noise \\
+AdamW      & $\approx 1/\sqrt{v_i}$ (diag.)   & Low--moderate & Per-coordinate variance \\
+Sophia     & $1/\max(\gamma h_i, \epsilon)$, clipped & Low & Explicit clipping to sign-SGD \\
+SOAP       & Adam in eigenbasis            & Moderate   & Variance adaptation in eigenbasis \\
+Shampoo    & $\lambda_i^{-1/2}$ (Kronecker)    & High       & Grafting (heuristic) \\
+Muon       & All $\sigma_i \to 1$          & \textbf{Maximal} & Spectral norm constraint (weight decay only) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ordering of amplification aggressiveness is:
+\[
+\text{Muon} > \text{Shampoo} > \text{SOAP} > \text{Sophia} > \text{AdamW} > \text{SGD}.
+\]
+
+% ══════════════════════════════════════════════════════════
+\section{The Hessian Bulk, Low Eigenvalues, and Memorization}
+\label{sec:memorization}
+
+A central question is: \emph{what do the low-eigenvalue directions of
+the Hessian encode?}  We review foundational work on the Hessian's
+spectral structure, then present the recent evidence linking the bulk to
+memorization.
+
+\subsection{Foundational Structure of the Hessian Spectrum}
+
+The Hessian eigenspectrum of trained deep networks has been
+characterized in a series of landmark studies:
+
+\paragraph{The bulk-outlier decomposition.}
+\citet{sagun2016eigenvalues} first identified the two-part structure: a
+\textbf{bulk} concentrated near zero (reflecting overparameterization)
+and \textbf{outlier eigenvalues} scattered far from the bulk (dependent
+on the input data distribution).  \citet{sagun2017empirical} conjectured
+that fixing data and increasing parameters merely scales the bulk, while
+fixing dimensions and changing data only affects the outliers.
+
+\paragraph{Three-level hierarchy.}
+\citet{papyan2019hierarchical} refined this picture, showing that the
+outliers possess a three-level hierarchy: (1)~one isolated outlier on the
+far right; (2)~$C{-}1$ secondary outliers (for $C$ classes); (3)~a
+mini-bulk of $\sim C^2$ outliers.  These align with class-mean
+discriminative directions and class-pair interaction
+terms~\citep{papyan2020class_structure}.  The ratio of outlier to bulk
+eigenvalues in the Fisher information matrix is \emph{predictive of
+misclassification rate}, directly linking high-eigenvalue structure to
+generalization.
+
+\paragraph{Gradient confinement.}
+\citet{fort2019emergent} discovered that the gradient is largely
+\emph{confined to the $C$-dimensional subspace} spanned by the top
+Hessian eigenvectors.  \citet{gurari2018tiny_subspace} confirmed that
+``gradient descent happens in a tiny subspace'': despite operating in
+million- or billion-dimensional parameter spaces, the effective
+optimization proceeds in a remarkably low-dimensional subspace of high
+curvature.  The vast bulk of low-eigenvalue directions receives
+negligible gradient signal during standard first-order training.
+
+\paragraph{Random matrix laws.}
+The bulk itself follows predictable random matrix laws:
+\citet{yang2020neural_matrix} proved (via the Tensor Programs framework)
+that pre-activations become asymptotically free from weights, yielding
+the semicircle and Marchenko--Pastur distributions for the Hessian bulk.
+\citet{liao2021hessian_spectra} extended this to precise spectral
+characterizations in realistic nonlinear models using random matrix
+theory.
+
+\subsection{Low-Curvature Directions Encode Memorization}
+\label{sec:memorization_kfac}
+
+The key recent finding comes from \citet{merullo2025memorization}, who
+use KFAC to decompose weight directions by their loss curvature in
+trained transformers.  Their methodology:
+\begin{enumerate}[nosep]
+  \item Collect activations and gradients from training data via
+        forward/backward passes.
+  \item Approximate loss curvature per weight matrix using KFAC's
+        Kronecker-factored Fisher approximation.
+  \item Eigendecompose the KFAC factors to obtain a ``curvature basis''
+        sorted by eigenvalue magnitude.
+  \item Ablate weight components along low- vs.\ high-curvature
+        directions and measure task-specific impact.
+\end{enumerate}
+
+Their main results:
+
+\begin{enumerate}[nosep]
+  \item \textbf{Memorized content lives in low-curvature (flat)
+        directions.}  Closed-book fact retrieval and arithmetic---tasks
+        requiring memorization of specific training data---rely
+        disproportionately on weight directions with small KFAC
+        eigenvalues.  Removing these directions catastrophically
+        degrades memorization-dependent performance.
+
+  \item \textbf{Reasoning lives in high-curvature (sharp) directions.}
+        Logical reasoning and generalization capabilities are encoded in
+        high-curvature directions and are robust (or even improved) when
+        low-curvature directions are pruned.
+
+  \item \textbf{A continuous spectrum exists} between pure memorization
+        and pure reasoning, mapped monotonically by curvature magnitude.
+\end{enumerate}
+
+\subsection{The Individual-vs-Aggregate Curvature Paradox}
+\label{sec:paradox}
+
+A critical subtlety resolves an apparent contradiction in the
+literature.  \citet{garg2024memorization_curvature} showed that at the
+\emph{individual sample level}, memorized training points exhibit
+\emph{sharper} (higher) curvature than non-memorized ones.  How does
+this reconcile with memorization living in \emph{low}-curvature
+directions at the aggregate level?
+
+The resolution~\citep{merullo2025memorization}: each memorized example
+creates a \emph{different} sharp direction in parameter space.  Because
+memorized patterns affect few training examples each, their sharp
+directions are \emph{incoherent across examples}.  When curvature is
+aggregated across the full dataset (as in KFAC's Fisher approximation),
+these incoherent per-example sharp directions average out to
+\emph{low aggregate curvature}.  In contrast, shared generalizable
+computations (attention, composition, reasoning) affect many examples
+consistently, producing \emph{coherent} curvature that remains
+moderate-to-high at the aggregate level.
+
+This paradox has a direct analog in the memorization necessity result of
+\citet{feldman2020memorize}: natural data distributions are long-tailed,
+and memorizing rare examples is \emph{necessary} for near-optimal
+generalization.  These rare-example memorizations create precisely the
+incoherent per-example curvature that aggregates to the low-eigenvalue
+bulk.
+
+\subsection{Where Memorization Lives in Parameter Space}
+
+Complementary evidence from non-spectral analyses converges on the same
+picture:
+
+\begin{itemize}[nosep]
+  \item \citet{stephenson2021geometry_memorization} use replica-based
+        mean field theory to show that memorization predominantly occurs
+        in \emph{deeper layers}, where object manifold radius and
+        dimension decrease.  Generalization can be restored by reverting
+        final-layer weights to pre-memorization epochs.
+
+  \item \citet{maini2023memorization_localized} find that memorization
+        is confined to a \emph{small set of neurons} ($\sim$5) across
+        layers, and propose example-tied dropout to direct memorization
+        to predetermined neurons, reducing memorized accuracy from 100\%
+        to 3\%.
+
+  \item \citet{li2018intrinsic_dimension}
+        and~\citet{aghajanyan2020intrinsic} show that the effective
+        solution has very low intrinsic dimensionality---the
+        generalizable task-relevant information occupies a
+        low-dimensional subspace (the high-eigenvalue directions), while
+        the remaining directions hold noise, memorized data, or unused
+        capacity.
+\end{itemize}
+
+\begin{remark}[The amplification concern, stated precisely]
+\label{rem:concern}
+If the low-eigenvalue bulk of the Hessian/gradient-covariance encodes
+memorized, data-specific information via incoherent per-example
+curvature~\citep{merullo2025memorization}, and if preconditioned
+optimizers (Shampoo, Muon, SOAP) amplify updates in precisely these
+directions by factors of $\lambda_i^{-1/2}$ or more, then these
+optimizers may \emph{preferentially optimize memorized content}---fitting
+individual training instances more aggressively than first-order methods.
+Moreover, by equalizing the effective step size across all eigenvalue
+directions, they eliminate the natural separation between generalizable
+(high-curvature, coherent) and memorized (low-curvature, incoherent)
+parameter subspaces.
+\end{remark}
+
+% ══════════════════════════════════════════════════════════
+\section{Three Mechanistic Arguments for Sharper Minima}
+\label{sec:mechanisms}
+
+Beyond the memorization-amplification concern, there are three
+independent mechanistic arguments for why eigenvalue equalization may
+drive optimization toward sharper minima.
+
+\subsection{Argument 1: Destruction of Anisotropic Noise}
+\label{sec:anisotropic}
+
+SGD's gradient noise is not isotropic.
+\citet{zhu2019anisotropic} showed that the noise covariance is naturally
+\emph{aligned with the loss curvature}: noise variance is larger in
+directions of high curvature and smaller in flat directions.  This
+alignment creates a novel ``noise-curvature indicator'' that
+characterizes escape efficiency from minima: anisotropic noise is
+\emph{superior to isotropic noise} for escaping sharp basins.
+
+\citet{zhou2020sgd_adam} formalized this insight using L\'evy-driven
+stochastic differential equations: the escaping time from a basin
+depends on (a)~the \textbf{Radon measure} of the basin (positively) and
+(b)~the heaviness of gradient noise (negatively).  Adam's geometry
+adaptation ``diminishes the anisotropic structure in gradient noise and
+results in larger Radon measure,'' making it \emph{harder to escape
+sharp basins}.  SGD's heavier-tailed, anisotropic noise structure makes
+it more locally unstable at sharp minima, enabling escape to flatter
+ones.
+
+\paragraph{Implication for eigenvalue-equalizing optimizers.}
+Muon's orthogonalization maps all singular values to 1, replacing the
+anisotropic noise structure with a near-isotropic one.  The
+noise-curvature alignment that enables SGD to escape sharp minima is
+\emph{exactly} what Muon destroys.  By the Radon measure
+argument~\citep{zhou2020sgd_adam}, the effective basin volume increases
+under Muon, trapping the optimizer in sharp minima that SGD would escape.
+
+\subsection{Argument 2: Bypassing the Edge of Stability}
+\label{sec:eos}
+
+\citet{cohen2021edge_stability} discovered that full-batch gradient
+descent self-regulates at the \emph{Edge of Stability} (EoS): the
+maximum Hessian eigenvalue $\lambda_{\max}$ equilibrates at $2/\eta$
+(the classical stability threshold).  Two phases emerge: (1)~progressive
+sharpening where $\lambda_{\max}$ rises to the threshold, and (2)~the
+EoS regime where $\lambda_{\max}$ hovers at $2/\eta$ while the loss
+continues decreasing non-monotonically.
+
+\citet{cohen2022adaptive_eos} extended this to adaptive methods and
+found the critical distinction:
+
+\begin{quote}
+\emph{``Whereas non-adaptive algorithms at the EoS are blocked from
+entering high-curvature regions of the loss landscape, adaptive gradient
+methods at the [Adaptive] EoS keep advancing into high-curvature
+regions, while adapting the preconditioner to compensate.''}
+\end{quote}
+
+The maximum eigenvalue of the \emph{preconditioned} Hessian equilibrates
+at $38/\eta$ for Adam with $\beta_1 = 0.9$---but the \emph{Euclidean}
+(unpreconditioned) sharpness can be arbitrarily large.  Adam can train
+stably in regions that are very sharp in the true metric because it
+measures sharpness in its own adapted metric.
+
+\paragraph{Implication.}
+For first-order methods, the EoS acts as a \emph{natural sharpness
+limiter}~\citep{cohen2021edge_stability}.  Preconditioned methods bypass
+this limiter entirely: they can advance into regions of arbitrarily high
+Euclidean curvature while maintaining stability in their own
+preconditioned metric~\citep{cohen2022adaptive_eos}.  Muon, as the most
+aggressive equalizer, is likely the most susceptible to this effect.
+
+\subsection{Argument 3: Bypassing the Catapult Mechanism}
+\label{sec:catapult}
+
+\citet{lewkowycz2020catapult} identified the ``catapult mechanism'': at
+large learning rates, the loss initially \emph{grows} while curvature
+\emph{decreases}, and then gradient descent converges to a flat minimum.
+This catapult effect requires sensitivity to curvature---the optimizer
+must be destabilized by high curvature to trigger the curvature-reducing
+dynamics.
+
+An eigenvalue-equalizing optimizer that is immune to curvature (treating
+all directions identically, as Muon does) would bypass the catapult
+mechanism: it cannot be ``catapulted'' out of sharp regions because it
+does not distinguish sharp from flat directions.
+
+\subsection{Synthesis: A Convergent Picture}
+
+All three mechanisms point in the same direction:
+
+\begin{table}[h]
+\centering
+\caption{Three independent mechanisms by which eigenvalue equalization
+may promote sharper minima.}
+\label{tab:mechanisms}
+\begin{tabular}{@{}lp{6.5cm}l@{}}
+\toprule
+\textbf{Mechanism} & \textbf{How SGD avoids sharpness} &
+  \textbf{How equalization disrupts it} \\
+\midrule
+Anisotropic noise & Noise aligned with curvature enables escape from
+  sharp basins & Isotropizes noise, increasing
+  Radon measure \\
+Edge of Stability & $\lambda_{\max}$ self-regulates at $2/\eta$,
+  blocking entry to sharp regions & Preconditioned $\lambda_{\max}$
+  bounded, but Euclidean $\lambda_{\max}$ unbounded \\
+Catapult mechanism & Large curvature destabilizes optimizer, triggering
+  curvature reduction & Curvature-blind updates cannot trigger
+  catapult \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ══════════════════════════════════════════════════════════
+\section{Sharpness of Minima Across Optimizers}
+\label{sec:sharpness}
+
+\subsection{Second-Order Methods Converge to Sharper Minima}
+
+The most direct evidence comes from \citet{shin2025sassha}:
+
+\begin{quote}
+\emph{``Existing second-order methods tend to converge to sharper minima
+compared to SGD.''}
+\end{quote}
+
+Their SASSHA optimizer explicitly incorporates SAM-style sharpness
+minimization into the second-order framework, achieving up to 4\%
+improvement.  \citet{wadia2021whitening} provide a
+complementary theoretical result: ``whitening and second-order
+optimization both make information in the dataset unusable during
+training, and can reduce or prevent generalization.''  In
+high-dimensional settings (features $\geq$ datapoints), whitening erases
+all information in the datapoint-datapoint second moment matrix.
+
+\subsection{Different Optimizers Minimize Different Sharpness Measures}
+\label{sec:different_sharpness}
+
+A crucial result from \citet{li2025adam_sharpness} shows that different
+optimizers implicitly minimize \emph{fundamentally different} notions of
+sharpness near the minimizer manifold:
+\begin{itemize}[nosep]
+  \item \textbf{SGD} minimizes $\mathrm{tr}(H)$ (trace of the Hessian).
+  \item \textbf{Adam} minimizes
+        $\mathrm{tr}(\mathrm{Diag}(H)^{1/2})$.
+  \item \textbf{Shampoo} and other preconditioned methods minimize yet
+        different sharpness measures shaped by their specific
+        preconditioner structure.
+\end{itemize}
+
+This has a remarkable implication: a minimum found by Adam may be
+\emph{sharper} than SGD's minimum under $\mathrm{tr}(H)$ but
+\emph{flatter} under $\mathrm{tr}(\mathrm{Diag}(H)^{1/2})$.  The
+solutions are not ``worse''---they are \emph{different}, optimizing
+different geometric properties.
+
+\citet{bolte2025eigenvalue_filtering} formalize this further: different
+optimizers act as \emph{eigenvalue filters} determined by their
+hyperparameters, with standard gradient descent inherently avoiding the
+sharpest minima and SAM actively favoring wider basins.
+
+\subsection{The Implicit Bias of Muon: Spectral Norm Margin}
+
+\citet{fan2025implicit_muon} (NeurIPS 2025 Spotlight) prove that Muon
+converges to solutions maximizing the margin with respect to the
+\textbf{spectral norm} of the classifier matrix, while Adam converges to
+\textbf{$\ell_\infty$-norm margin} solutions and normalized GD to
+\textbf{Frobenius-norm margin} solutions.  Since spectral norm $=$
+largest singular value, spectral-norm margin maximization implies a
+\emph{low-rank bias}: it favors solutions where weight matrices compress
+information into few dominant singular values.  This low-rank structure
+can be associated with sharper minima in certain loss landscape
+geometries, as it concentrates the learned representation in a
+lower-dimensional subspace.
+
+\subsection{Measuring Sharpness: Tools and Challenges}
+
+\paragraph{Stochastic Lanczos Quadrature (SLQ).}
+SLQ~\citep{ghorbani2019hessian,chen2021slq} estimates the full spectral
+density of the Hessian via Lanczos iterations with random probe vectors.
+It enables computing the trace $\mathrm{tr}(H)$, the spectral density
+$\rho(\lambda)$, and R\'enyi entropy of the spectral
+density~\citep{renyi2025sharpness}.
+
+\paragraph{Layer-wise KFAC analysis.}
+KFAC~\citep{martens2015kfac,george2018kfac_modern} provides per-layer
+Kronecker-factored approximations to the Fisher information matrix.
+\citet{sankar2021deeper_hessian} use layerwise Hessian eigenspectra to
+propose regularizers for flatter convergence.
+\citet{merullo2025memorization} use KFAC to decompose memorization
+vs.\ reasoning across curvature scales.
+
+\paragraph{R\'enyi Sharpness.}
+\citet{renyi2025sharpness} propose the negative R\'enyi entropy of
+Hessian eigenvalues as a sharpness measure.  Uniform eigenvalue spread
+(high R\'enyi entropy) better predicts generalization than the trace
+alone.
+
+\paragraph{Reparameterization invariance.}
+Any sharpness comparison must address \citet{dinh2017sharp}'s warning:
+for networks with ReLU activations, one can reparameterize to make any
+sharp minimum appear flat and vice versa.
+\citet{kaur2022hessian_generalization} further show that $\lambda_{\max}$
+has ``limits as a predictor of generalization''---the relationship is
+real but non-monotonic.
+
+% ══════════════════════════════════════════════════════════
+\section{Out-of-Distribution Generalization}
+\label{sec:ood}
+
+\subsection{The Foundational Generalization Gap of Adaptive Methods}
+
+\citet{wilson2017marginal} established the seminal result: solutions
+found by adaptive methods (AdaGrad, Adam, RMSProp) generalize
+\emph{significantly worse} than SGD, even when they achieve better
+training performance.  They construct an illustrative binary
+classification problem where SGD achieves zero test error and Adam
+achieves test error arbitrarily close to 50\%.  This was the first paper
+to demonstrate that preconditioning can fundamentally alter \emph{which}
+solution the optimizer converges to.
+
+\citet{chen2020closing_gap} propose Padam (partially adaptive) to bridge
+this gap, confirming that the degree of adaptivity directly trades off
+with generalization.
+
+\subsection{Second-Order Methods at Scale}
+
+For second-order methods specifically:
+\begin{itemize}[nosep]
+  \item \textbf{Sophia}~\citep{liu2024sophia} achieves 2$\times$
+        speed-up over Adam, but AdamW retains 1--2 percentage points
+        higher accuracy on downstream zero-shot transfer under tight
+        compute budgets.
+  \item \textbf{Muon}~\citep{liu2025muon_scalable} achieves 1.35--2$\times$ training
+        speedups over AdamW at various scales and shows competitive
+        generalization on LLM benchmarks.  However, failure modes emerge
+        at scale: exploding attention logits correlated with uncontrolled
+        growth of query/key projections, requiring explicit weight decay
+        and per-parameter update scaling.
+  \item \citet{chen2025scale_second_order} find ``mixed results at
+        scale'' for second-order methods despite promising small-scale
+        speedups.
+\end{itemize}
+
+\subsection{The Sharpness--OOD Relationship Is Contested}
+
+The relationship between sharpness and OOD generalization is itself
+contested:
+\begin{itemize}[nosep]
+  \item \citet{andriushchenko2023modern} find that sharpness \emph{does
+        not correlate well with generalization} across ImageNet,
+        CIFAR-10, CLIP, and BERT, and in multiple cases observe a
+        \emph{negative correlation}: \textbf{sharper minima generalize
+        better OOD}.
+  \item \citet{wen2023sharpness} identify settings where SAM generalizes
+        despite not finding flat minima.
+  \item Conversely, \citet{schapiro2024sam_ood} show that SAM variants
+        outperform Adam by 4.76--8.01\% on zero-shot OOD benchmarks, and
+        \citet{foret2021sam} establish the foundational flat-minima
+        connection.
+\end{itemize}
+
+\subsection{Preconditioned Gradient Descent and Grokking}
+
+\citet{jiang2026preconditioned} study how preconditioned gradient descent
+(PGD) affects the transition from memorization to generalization
+(``grokking''):
+\begin{itemize}[nosep]
+  \item PGD \emph{compresses the delay} between memorization and
+        generalization by providing uniform convergence across NTK
+        eigenmodes.
+  \item However, \emph{final generalization can be lower}; switching to
+        first-order methods after the ``lazy regime'' restores accuracy.
+  \item This suggests second-order preconditioning may preferentially
+        optimize memorization-relevant directions early in training.
+\end{itemize}
+
+% ══════════════════════════════════════════════════════════
+\section{Theoretical Perspective}
+\label{sec:theory}
+
+\subsection{Convergence Guarantees (Optimization)}
+
+From a pure optimization standpoint, these methods have strong backing:
+\begin{itemize}[nosep]
+  \item \textbf{Shampoo} matches full-matrix AdaGrad regret up to the
+        Kronecker approximation error~\citep{gupta2018shampoo}.
+  \item \textbf{Muon} achieves condition-number-free
+        convergence~\citep{ma2025muon_preconditioning}.
+  \item \textbf{Full Gauss--Newton} achieves 5.4$\times$ iteration
+        reduction vs.\ SOAP/Muon for transformers up to
+        150M~\citep{abreu2025gauss_newton}.
+\end{itemize}
+
+\subsection{The $\mu$P Connection: Spectral Conditions for Feature Learning}
+\label{sec:mup}
+
+The maximal update parameterization ($\mu$P)~\citep{yang2021feature_learning,yang2022mup}
+provides a deep connection between spectral control and feature learning.
+\citet{yang2023spectral_condition} showed that feature learning is
+achieved by scaling the \textbf{spectral norm} (largest singular value)
+of weight matrices and their updates as $\sqrt{\text{fan\_out}/\text{fan\_in}}$.
+This ``spectral condition'' provides an elementary derivation of $\mu$P,
+bypassing the full Tensor Programs machinery.
+
+This connection has two sides for our thesis:
+
+\begin{itemize}[nosep]
+  \item \textbf{Pro Muon:} Muon's orthogonalization naturally enforces
+        the spectral condition at the update level, making it $\mu$P-aligned
+        for updates~\citep{zhao2026muon_mup}.
+        \citet{xie2026spectral_sphere} argue Muon is ``half-aligned''
+        with $\mu$P (controlling updates but not weights) and propose
+        SSO for full alignment.
+  \item \textbf{Pro our concern:}
+        \citet{noci2024super_consistency} show that under $\mu$P, the
+        largest Hessian eigenvalue (sharpness) is \emph{width-independent}
+        (``super consistency''), explaining why learning rates transfer.
+        This works because $\mu$P controls the spectral norm.  But Muon
+        controls the spectral norm of \emph{updates} while allowing the
+        \emph{Hessian} eigenspectrum to evolve freely---potentially into
+        sharper regions than the $\mu$P theory predicts.
+\end{itemize}
+
+\citet{ishikawa2024mup_second_order} derive the $\mu$P-compatible
+parameterization for K-FAC and Shampoo, finding that Shampoo requires
+\emph{width-dependent} learning rate scaling (unlike K-FAC which works
+with constant learning rates) because the eigenvalues of Shampoo's
+preconditioners scale differently with width.
+
+\subsection{Optimization $\neq$ Generalization}
+
+\begin{proposition}[Different implicit biases, \citet{li2025adam_sharpness}]
+Near the minimizer manifold, SGD dynamics minimize $\mathrm{tr}(H)$
+while Adam minimizes $\mathrm{tr}(\mathrm{Diag}(H)^{1/2})$ and
+Shampoo minimizes a sharpness shaped by its Kronecker preconditioner.
+These are fundamentally different selection criteria among the
+(typically infinite) set of global minimizers.
+\end{proposition}
+
+\begin{proposition}[Reparameterization non-invariance, \citet{dinh2017sharp}]
+For networks with positively homogeneous activations (ReLU), sharpness
+measures based on $\mathrm{tr}(H)$ or $\lambda_{\max}$ are not
+invariant to reparameterization.
+\end{proposition}
+
+\begin{proposition}[Eigenvalue filtering, \citet{bolte2025eigenvalue_filtering}]
+Convergence of an optimizer implies a specific eigenvalue filtering
+profile at equilibrium.  Standard GD inherently avoids the sharpest
+minima; SAM actively favors wider basins; preconditioned methods filter
+according to their preconditioner structure.
+\end{proposition}
+
+% ══════════════════════════════════════════════════════════
+\section{Counterarguments and Nuances}
+\label{sec:counter}
+
+The case against our thesis is also substantial.  We review the main
+counterarguments to maintain scientific balance.
+
+\subsection{Transformers \emph{Require} Eigenvalue Equalization}
+
+\citet{zhang2024transformers_adam} demonstrate that Transformers exhibit
+\textbf{block heterogeneity}: the Hessian spectrum varies dramatically
+across parameter blocks---a phenomenon absent in CNNs.  SGD cannot
+handle this heterogeneity because it applies a single learning rate to
+all blocks, leading to catastrophic failure.  Adam's (and by extension
+Shampoo's/Muon's) coordinate-wise or block-wise adaptation is not a
+luxury but a \emph{necessity} for Transformer training.
+
+\citet{kunstner2023noise_adam} further show that stochastic noise is
+\emph{not} the main factor behind the Adam--SGD gap on Transformers:
+Adam's advantage \emph{grows} with batch size (which reduces noise),
+contradicting noise-based explanations.  This weakens the anisotropic
+noise argument (\S\ref{sec:anisotropic}) specifically for Transformer
+architectures.
+
+\subsection{Muon's Implicit Spectral Norm Constraint}
+
+\citet{chen2025muon_spectral} prove that Muon with weight decay
+implicitly constrains $\sigma_{\max}(W) \leq 1/\lambda$.  This acts as
+\emph{regularization} that prevents unbounded growth of weight matrices
+and their spectral norms.  While this does not directly constrain Hessian
+sharpness, spectral norm regularization is associated with improved
+generalization in other
+contexts~\citep{yoshida2025preconditioning_features}.
+
+\subsection{Competitive Empirical Generalization}
+
+\citet{liu2025muon_scalable} demonstrate that Muon matches or exceeds
+AdamW on LLM benchmarks at multiple scales (up to 16B-parameter MoE
+models on 5.7T tokens).  If eigenvalue equalization systematically
+harmed generalization, one would expect consistent degradation at scale,
+which is not observed.  This suggests either: (a)~the sharpness concern
+is mitigated by other factors; (b)~the relevant notion of generalization
+for LLMs differs from classical OOD generalization; or (c)~the
+memorization-amplification effect exists but is small relative to the
+training-speed advantage.
+
+\subsection{Variance Adaptation Matters More}
+
+\citet{frans2025matrix_whitening} show that SOAP outperforms Muon
+despite \emph{less precise} spectral normalization.  The key: variance
+adaptation (Adam's per-coordinate scaling in the eigenbasis) provides
+information that pure eigenvalue equalization discards.  This suggests
+that the ``right'' level of equalization is not maximal (Muon) but
+moderate (SOAP), with variance adaptation compensating for the
+aggressive amplification.
+
+\subsection{Preconditioning Can Enhance Regularization}
+
+\citet{yoshida2025preconditioning_features} show that preconditioning
+induces a controllable \emph{spectral bias} on feature learning: the
+preconditioner's Gram matrix determines which input components are
+preferentially learned.  When the preconditioner's spectral bias aligns
+with the target function's spectral structure, generalization
+\emph{improves}.  This suggests that eigenvalue equalization is
+beneficial when the task signal is spread across many spectral
+directions, but harmful when it is concentrated in a few.
+
+\subsection{Different Sharpness $\neq$ Worse Sharpness}
+
+\citet{li2025adam_sharpness} show Adam minimizes
+$\mathrm{tr}(\mathrm{Diag}(H)^{1/2})$, not $\mathrm{tr}(H)$.  For
+sparse linear regression, Adam's sharpness reduction actually yields
+\emph{superior} sparsity and generalization.  Muon likely minimizes yet
+another sharpness measure; whether it is ``worse'' depends on the task.
+
+% ══════════════════════════════════════════════════════════
+\section{Mitigating Mechanisms and Hybrid Approaches}
+\label{sec:mitigation}
+
+\subsection{SAM + Preconditioning}
+
+\begin{itemize}[nosep]
+  \item \textbf{SASSHA}~\citep{shin2025sassha}: Integrates
+        sharpness-aware perturbation into second-order optimization.
+        Achieves flatter minima and stronger generalization.
+  \item \textbf{Preconditioned SAM}~\citep{zhang2025preconditioned_sam}:
+        Uses the optimizer's preconditioner to define the SAM
+        perturbation geometry.
+  \item \textbf{Functional-SAM}~\citep{singh2025functional_sam}:
+        Perturbs in function space to avoid spurious sharpness
+        minimization in NLP\@.
+  \item \textbf{$\mu$P$^2$}~\citep{haas2024mup2}: Adds layerwise
+        perturbation scaling on top of $\mu$P to ensure SAM
+        perturbations reach all layers, not just the last layer.
+        Enables joint transfer of learning rate and SAM radius.
+\end{itemize}
+
+\subsection{Built-in Safety Mechanisms}
+
+\begin{itemize}[nosep]
+  \item \textbf{Sophia's clipping}: Caps amplification at $\eta\rho$,
+        falling back to sign-SGD in flat directions.
+  \item \textbf{SOAP's variance adaptation}: Adam's per-coordinate
+        second moment in the eigenbasis naturally limits amplification
+        when signal-to-noise is low~\citep{frans2025matrix_whitening}.
+  \item \textbf{Muon's spectral norm constraint}: Constrains
+        $\sigma_{\max}(W)$ via weight
+        decay~\citep{chen2025muon_spectral}, but does not prevent noise
+        amplification within that constraint.
+  \item \textbf{Eigenvalue correction}~\citep{eschenhagen2025purifying}:
+        Corrects eigenvalue staleness and mis-scaling in Shampoo.
+  \item \textbf{Basin stability design}~\citep{scott2025basin_stability}:
+        Preconditioner-dependent guarantees for remaining in
+        well-behaved local basins.
+\end{itemize}
+
+\subsection{Eigenvalue Regularization}
+
+\citet{luo2024eigensam} propose Eigen-SAM, which explicitly regularizes
+the top Hessian eigenvalue.  \citet{agarwala2023sam_eigenvalue} show
+SAM's benefit is eigenvalue regularization throughout the trajectory.
+\citet{jastrzebski2021fisher} show that SGD implicitly penalizes the
+trace of the Fisher information matrix early in training, and that this
+trace strongly correlates with final generalization---penalizing it
+limits memorization by reducing learning speed on noisy examples more
+than clean ones.
+
+% ══════════════════════════════════════════════════════════
+\section{Open Questions and Proposed Investigation}
+\label{sec:open}
+
+\subsection{The Critical Empirical Gap}
+
+\textbf{No paper has directly compared Hessian eigenspectra and KFAC
+memorization decomposition at solutions found by Muon vs.\ SGD vs.\
+Adam vs.\ Shampoo vs.\ SOAP\@.}  The implicit bias results
+(\S\ref{sec:sharpness}) address margin geometry, not Hessian curvature.
+The memorization decomposition~\citep{merullo2025memorization} was
+performed on models trained with standard methods, not compared across
+optimizers.  The sharpness comparisons~\citep{shin2025sassha} measure
+sharpness but not its decomposition into memorization vs.\ reasoning
+components.
+
+\subsection{Direct Experimental Questions}
+
+\begin{enumerate}[nosep]
+  \item \textbf{Hessian spectral comparison across optimizers.}  Using
+        SLQ~\citep{ghorbani2019hessian,chen2021slq}, compare the full
+        Hessian spectral density of models trained with SGD, AdamW,
+        Shampoo, Muon, SOAP, and Sophia at matched training loss.
+        Measure: trace, $\lambda_{\max}$, R\'enyi entropy, and bulk
+        width.
+
+  \item \textbf{KFAC memorization decomposition per optimizer.}  Apply
+        the methodology of \citet{merullo2025memorization} to models
+        trained with each optimizer.  Measure the fraction of memorized
+        content in low-curvature vs.\ high-curvature directions as a
+        function of optimizer aggressiveness.
+
+  \item \textbf{OOD generalization at matched train loss.}  Compare OOD
+        performance (WILDS, DomainBed, zero-shot LLM transfer) across
+        optimizers at equivalent training loss levels, controlling for
+        the confound that faster convergence means more effective
+        compute.
+
+  \item \textbf{Noise-curvature alignment measurement.}  Measure the
+        alignment between the gradient noise covariance and the Hessian
+        for each optimizer, testing the anisotropic noise destruction
+        hypothesis (\S\ref{sec:anisotropic}) directly.
+
+  \item \textbf{Memorization scores across optimizers.}  Compute
+        Feldman--Zhang memorization
+        scores~\citep{feldman2020memorize} for models trained with each
+        optimizer and correlate with eigenspectrum amplification
+        aggressiveness.
+\end{enumerate}
+
+\subsection{Theoretical Questions}
+
+\begin{enumerate}[nosep]
+  \item What sharpness measure does Muon implicitly minimize near the
+        minimizer manifold?  Extending~\citet{li2025adam_sharpness} to
+        Muon's spectral norm geometry.
+  \item Can the memorization--curvature connection of
+        \citet{merullo2025memorization} be formalized in simplified
+        models (linear networks, two-layer ReLU)?
+  \item Is there a \emph{Pareto-optimal} level of eigenspectrum
+        amplification that balances convergence speed against
+        memorization risk?  The ordering
+        Muon~$>$~Shampoo~$>$~SOAP~$>$~Sophia suggests a continuum to
+        explore.
+  \item Does the individual-vs-aggregate curvature paradox
+        (\S\ref{sec:paradox}) imply that Muon amplifies per-example
+        sharp directions, potentially \emph{increasing} per-example
+        sharpness even while the aggregate curvature remains low?
+\end{enumerate}
+
+\subsection{Practical Recommendations (Tentative)}
+
+Based on current evidence:
+\begin{itemize}[nosep]
+  \item For training where OOD generalization is critical, prefer
+        \textbf{SOAP} (moderate amplification with variance
+        control~\citep{frans2025matrix_whitening}) or \textbf{Sophia}
+        (explicit amplification limits) over Muon or Shampoo.
+  \item Combine aggressive preconditioners with sharpness-aware
+        perturbations~\citep{shin2025sassha,singh2025functional_sam,haas2024mup2}.
+  \item Use SLQ and KFAC diagnostics to \emph{monitor} the Hessian
+        spectrum during training as an early warning for
+        over-memorization.
+  \item Employ optimizer-specific sharpness
+        metrics~\citep{li2025adam_sharpness}---the classical
+        $\mathrm{tr}(H)$ may not capture what matters for preconditioned
+        optimizers.
+  \item Consider \emph{scheduling} the level of eigenvalue
+        equalization: use aggressive preconditioning early for fast
+        convergence, then anneal toward first-order methods for
+        generalization~\citep{jiang2026preconditioned,luo2025longtailed_muon}.
+\end{itemize}
+
+% ══════════════════════════════════════════════════════════
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have examined whether eigenspectrum-equalizing optimizers promote
+memorization and sharper minima through three independent lenses:
+spectral analysis of the Hessian, the dynamics of SGD's implicit
+regularization, and the geometry of preconditioned optimization.
+
+\paragraph{The case for concern.}
+\begin{enumerate}[nosep]
+  \item The low-eigenvalue bulk of the Hessian encodes memorized,
+        data-specific content via incoherent per-example
+        curvature~\citep{merullo2025memorization}, and preconditioned
+        optimizers amplify updates precisely in these directions.
+  \item Three independent mechanisms---anisotropic noise
+        destruction~\citep{zhou2020sgd_adam,zhu2019anisotropic}, Edge of
+        Stability bypass~\citep{cohen2022adaptive_eos}, and catapult
+        mechanism bypass~\citep{lewkowycz2020catapult}---predict that
+        eigenvalue equalization promotes sharper Euclidean minima.
+  \item Second-order methods \emph{do} converge to sharper minima than
+        SGD under standard measures~\citep{shin2025sassha}, and
+        whitening can destroy generalizable
+        information~\citep{wadia2021whitening}.
+  \item Preconditioned gradient descent compresses the
+        memorization-to-generalization transition but may reduce final
+        generalization~\citep{jiang2026preconditioned}.
+\end{enumerate}
+
+\paragraph{The case for nuance.}
+\begin{enumerate}[nosep]
+  \item The sharpness--generalization link is itself
+        contested~\citep{dinh2017sharp,andriushchenko2023modern,wen2023sharpness},
+        and reparameterization invariance complicates all sharpness
+        comparisons.
+  \item Different optimizers minimize \emph{different} sharpness
+        measures~\citep{li2025adam_sharpness}; sharper under one metric
+        does not mean worse.
+  \item Transformers \emph{require} eigenvalue equalization due to
+        block heterogeneity~\citep{zhang2024transformers_adam,kunstner2023noise_adam}.
+  \item Muon's implicit spectral norm
+        constraint~\citep{chen2025muon_spectral} and SOAP's variance
+        adaptation~\citep{frans2025matrix_whitening} provide built-in
+        regularization.
+  \item Muon shows competitive generalization at
+        scale~\citep{liu2025muon_scalable}, and $\mu$P ensures spectral
+        consistency~\citep{noci2024super_consistency}.
+  \item Hybrid approaches (SASSHA, $\mu$P$^2$, Functional-SAM) show
+        that second-order speed and flat minima are not mutually
+        exclusive.
+\end{enumerate}
+
+\paragraph{The refined thesis.}
+Based on the full body of evidence, we propose the following refined
+formulation:
+
+\begin{quote}
+\emph{In aggregate, low-eigenvalue directions of the KFAC/Fisher/Hessian
+encode memorized, data-specific information, because memorized patterns
+affect few training examples and create incoherent per-example curvature
+that averages to low aggregate curvature.  Optimizers that equalize
+eigenvalues amplify updates along these low-curvature memorization
+directions while destroying the anisotropic noise structure and Edge of
+Stability dynamics that help SGD naturally avoid sharp minima.  The
+result is faster training but convergence to solutions that are sharper
+in the Euclidean metric, even if flat in the optimizer's own
+metric---a distinction whose impact on generalization depends on the
+architecture (CNNs vs.\ Transformers), the task (in-distribution
+perplexity vs.\ OOD robustness vs.\ memorization of training data), and
+the presence of mitigating mechanisms (variance adaptation, clipping,
+spectral norm constraints).}
+\end{quote}
+
+\paragraph{The critical gap.}
+The tools exist: SLQ for spectral density, KFAC for memorization
+decomposition, Feldman--Zhang scores for memorization measurement.  The
+systematic comparison across the optimizer family---at matched training
+loss, measuring all three---does not yet exist.  We believe this
+investigation would provide definitive evidence and potentially identify
+the Pareto frontier of eigenspectrum amplification for the
+convergence--generalization tradeoff.
+
+% ══════════════════════════════════════════════════════════
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

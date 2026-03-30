@@ -1,0 +1,692 @@
+% ============================================================
+%  Optimizer Formulations
+% ============================================================
+
+@inproceedings{gupta2018shampoo,
+  title     = {Shampoo: Preconditioned Stochastic Tensor Optimization},
+  author    = {Gupta, Vineet and Koren, Tomer and Singer, Yoram},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2018},
+  note      = {arXiv:1802.09568}
+}
+
+@article{anil2020scalable,
+  title   = {Scalable Second Order Optimization for Deep Learning},
+  author  = {Anil, Rohan and Gupta, Vineet and Koren, Tomer and Regan, Kevin and Singer, Yoram},
+  journal = {arXiv preprint arXiv:2002.09018},
+  year    = {2020}
+}
+
+@article{jordan2024muon,
+  title   = {Muon: An Optimizer for Hidden Layers in Neural Networks},
+  author  = {Jordan, Keller and Bernstein, Jeremy and Newhouse, Laker and Boza, Vlado and Jin, Yuchen and Cesista, Franz},
+  year    = {2024},
+  note    = {Blog post: \url{https://kellerjordan.github.io/posts/muon/}}
+}
+
+@article{bernstein2024old,
+  title   = {Old Optimizer, New Norm: An Anthology},
+  author  = {Bernstein, Jeremy and Newhouse, Laker},
+  journal = {arXiv preprint arXiv:2409.20325},
+  year    = {2024}
+}
+
+@article{bernstein2024deriving,
+  title   = {Deriving {M}uon},
+  author  = {Bernstein, Jeremy},
+  year    = {2024},
+  note    = {Blog post: \url{https://jeremybernste.in/writing/deriving-muon}}
+}
+
+@inproceedings{vyas2024soap,
+  title     = {{SOAP}: Improving and Stabilizing Shampoo using Adam},
+  author    = {Vyas, Nikhil and Morwani, Depen and Zhao, Rosie and Kwun, Mujin and Shapira, Itai and Brandfonbrener, David and Janson, Lucas and Kakade, Sham},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  note      = {arXiv:2409.11321}
+}
+
+@inproceedings{liu2024sophia,
+  title     = {Sophia: A Scalable Stochastic Second-order Optimizer for Language Model Pre-training},
+  author    = {Liu, Hong and Li, Zhiyuan and Hall, David and Liang, Percy and Ma, Tengyu},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  note      = {arXiv:2305.14342}
+}
+
+@article{martens2015kfac,
+  title     = {Optimizing Neural Networks with {K}ronecker-factored Approximate Curvature},
+  author    = {Martens, James and Grosse, Roger},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2015},
+  note      = {arXiv:1503.05671}
+}
+
+@article{morwani2024shampoo_perspective,
+  title   = {A New Perspective on Shampoo's Preconditioner},
+  author  = {Morwani, Depen and Shapira, Itai and Vyas, Nikhil and Malach, Eran and Kakade, Sham and Janson, Lucas},
+  journal = {arXiv preprint arXiv:2406.17748},
+  year    = {2024}
+}
+
+@article{eschenhagen2026clarifying,
+  title   = {Clarifying Shampoo: Adapting Spectral Descent to Stochasticity and the Parameter Trajectory},
+  author  = {Eschenhagen, Runa and Cai, Anna and Lee, Tsung-Hsien and Shi, Hao-Jun Michael},
+  journal = {arXiv preprint arXiv:2602.09314},
+  year    = {2026}
+}
+
+% ============================================================
+%  Muon Theory and Analysis
+% ============================================================
+
+@article{chen2025muon_spectral,
+  title   = {Muon Optimizes Under Spectral Norm Constraints},
+  author  = {Chen, Lizhang and Li, Jonathan and Liu, Qiang},
+  journal = {arXiv preprint arXiv:2506.15054},
+  year    = {2025}
+}
+
+@inproceedings{fan2025implicit_muon,
+  title     = {Implicit Bias of Spectral Descent and {M}uon on Multiclass Separable Data},
+  author    = {Fan, Chen and Schmidt, Mark and Thrampoulidis, Christos},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2025},
+  note      = {arXiv:2502.04664, Spotlight}
+}
+
+@article{frans2025matrix_whitening,
+  title   = {What Really Matters in Matrix-Whitening Optimizers?},
+  author  = {Frans, Kevin and Abbeel, Pieter and Levine, Sergey},
+  journal = {arXiv preprint arXiv:2510.25000},
+  year    = {2025}
+}
+
+@article{luo2025longtailed_muon,
+  title   = {Long-tailed Learning with {M}uon Optimizer},
+  author  = {Luo, Jiaan and Tang, Ziyi and Hong, Feng and Hu, Qiang and Xiao, Shuai and Yao, Jiangchao},
+  journal = {OpenReview preprint},
+  year    = {2025},
+  note    = {Submitted to ICLR 2026}
+}
+
+% ============================================================
+%  Sharpness, Generalization, and Memorization
+% ============================================================
+
+@inproceedings{keskar2017large,
+  title     = {On Large-Batch Training for Deep Learning: Generalization Gap and Sharp Minima},
+  author    = {Keskar, Nitish Shirish and Mudigere, Dheevatsa and Nocedal, Jorge and Smelyanskiy, Mikhail and Tang, Ping Tak Peter},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2017},
+  note      = {arXiv:1609.04836}
+}
+
+@inproceedings{dinh2017sharp,
+  title     = {Sharp Minima Can Generalize For Deep Nets},
+  author    = {Dinh, Laurent and Pascanu, Razvan and Bengio, Samy and Bengio, Yoshua},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2017},
+  note      = {arXiv:1703.04933}
+}
+
+@inproceedings{foret2021sam,
+  title     = {Sharpness-Aware Minimization for Efficiently Improving Generalization},
+  author    = {Foret, Pierre and Kleiner, Ariel and Mobahi, Hossein and Neyshabur, Behnam},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2021},
+  note      = {arXiv:2010.01412}
+}
+
+@inproceedings{andriushchenko2023modern,
+  title     = {A Modern Look at the Relationship between Sharpness and Generalization},
+  author    = {Andriushchenko, Maksym and Croce, Francesco and M{\"u}ller, Maximilian and Hein, Matthias and Flammarion, Nicolas},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2023},
+  note      = {arXiv:2302.07011}
+}
+
+@inproceedings{wen2023sharpness,
+  title     = {Sharpness Minimization Algorithms Do Not Only Minimize Sharpness To Achieve Better Generalization},
+  author    = {Wen, Kaiyue and Li, Zhiyuan and Ma, Tengyu},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023},
+  note      = {arXiv:2307.11007}
+}
+
+@inproceedings{andriushchenko2023sam_lowrank,
+  title     = {Sharpness-Aware Minimization Leads to Low-Rank Features},
+  author    = {Andriushchenko, Maksym and Bahri, Dara and Mobahi, Hossein and Flammarion, Nicolas},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023},
+  note      = {arXiv:2305.16292}
+}
+
+@article{li2025adam_sharpness,
+  title   = {Adam Reduces a Unique Form of Sharpness: Theoretical Insights Near the Minimizer Manifold},
+  author  = {Li, Xinghan and Wen, Haodong and Lyu, Kaifeng},
+  journal = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year    = {2025},
+  note    = {arXiv:2511.02773}
+}
+
+@article{hochreiter1997flat,
+  title   = {Flat Minima},
+  author  = {Hochreiter, Sepp and Schmidhuber, J{\"u}rgen},
+  journal = {Neural Computation},
+  volume  = {9},
+  number  = {1},
+  pages   = {1--42},
+  year    = {1997}
+}
+
+% ============================================================
+%  Anisotropic Noise, Edge of Stability, and Implicit Regularization
+% ============================================================
+
+@inproceedings{wilson2017marginal,
+  title     = {The Marginal Value of Adaptive Gradient Methods in Machine Learning},
+  author    = {Wilson, Ashia C. and Roelofs, Rebecca and Stern, Mitchell and Srebro, Nati and Recht, Benjamin},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2017},
+  note      = {arXiv:1705.08292}
+}
+
+@inproceedings{zhou2020sgd_adam,
+  title     = {Towards Theoretically Understanding Why {SGD} Generalizes Better Than {ADAM} in Deep Learning},
+  author    = {Zhou, Pan and Feng, Jiashi and Ma, Chao and Xiong, Caiming and Hoi, Steven and E, Weinan},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020},
+  note      = {arXiv:2010.05627}
+}
+
+@inproceedings{zhu2019anisotropic,
+  title     = {The Anisotropic Noise in Stochastic Gradient Descent: Its Behavior of Escaping from Sharp Minima and Regularization Effects},
+  author    = {Zhu, Zhanxing and Wu, Jingfeng and Yu, Bing and Wu, Lei and Ma, Jinwen},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2019},
+  note      = {arXiv:1803.00195}
+}
+
+@inproceedings{cohen2021edge_stability,
+  title     = {Gradient Descent on Neural Networks Typically Occurs at the Edge of Stability},
+  author    = {Cohen, Jeremy M. and Kaur, Simran and Li, Yuanzhi and Kolter, J. Zico and Talwalkar, Ameet},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2021},
+  note      = {arXiv:2103.00065}
+}
+
+@article{cohen2022adaptive_eos,
+  title   = {Adaptive Gradient Methods at the Edge of Stability},
+  author  = {Cohen, Jeremy M. and Ghorbani, Behrooz and Krishnan, Shankar and Agarwal, Naman and Medapati, Sourabh and Badura, Michal and Suo, Daniel and Cardoze, David and Nado, Zachary and Dahl, George E. and Gilmer, Justin},
+  journal = {arXiv preprint arXiv:2207.14484},
+  year    = {2022}
+}
+
+@article{lewkowycz2020catapult,
+  title   = {The Large Learning Rate Phase of Deep Learning: the Catapult Mechanism},
+  author  = {Lewkowycz, Aitor and Bahri, Yasaman and Dyer, Ethan and Sohl-Dickstein, Jascha and Gur-Ari, Guy},
+  journal = {arXiv preprint arXiv:2003.02218},
+  year    = {2020}
+}
+
+@inproceedings{jastrzebski2018three_factors,
+  title     = {Three Factors Influencing Minima in {SGD}},
+  author    = {Jastrzebski, Stanislaw and Kenton, Zachary and Arpit, Devansh and Ballas, Nicolas and Fischer, Asja and Bengio, Yoshua and Storkey, Amos},
+  booktitle = {International Conference on Learning Representations (ICLR) Workshop},
+  year      = {2018},
+  note      = {arXiv:1711.04623}
+}
+
+@article{bolte2025eigenvalue_filtering,
+  title   = {Convergence of Optimizers Implies Eigenvalue Filtering at Equilibrium},
+  author  = {Bolte, J{\'e}r{\^o}me and Le, Quang-Thanh and Pauwels, Edouard},
+  journal = {arXiv preprint arXiv:2510.09034},
+  year    = {2025}
+}
+
+@inproceedings{wadia2021whitening,
+  title     = {Whitening and Second Order Optimization Both Make Information in the Dataset Unusable During Training, and Can Reduce or Prevent Generalization},
+  author    = {Wadia, Neha S. and Duckworth, Daniel and Schoenholz, Samuel S. and Dyer, Ethan and Sohl-Dickstein, Jascha},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2021},
+  note      = {Spotlight}
+}
+
+@article{bai2025adam_spikes,
+  title   = {Adaptive Preconditioners Trigger Loss Spikes in Adam},
+  author  = {Bai, Zixuan and others},
+  journal = {arXiv preprint arXiv:2506.04805},
+  year    = {2025}
+}
+
+% ============================================================
+%  Memorization and Eigenspectrum / Curvature
+% ============================================================
+
+@article{merullo2025memorization,
+  title   = {From Memorization to Reasoning in the Spectrum of Loss Curvature},
+  author  = {Merullo, Jack and Vatsavaya, Srihita and Bushnaq, Lucius and Lewis, Owen},
+  journal = {arXiv preprint arXiv:2510.24256},
+  year    = {2025}
+}
+
+@inproceedings{garg2024memorization_curvature,
+  title     = {Memorization Through the Lens of Curvature of Loss Function Around Samples},
+  author    = {Garg, Isha and Ravikumar, Deepak and Roy, Kaushik},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2024},
+  note      = {arXiv:2307.05831}
+}
+
+@inproceedings{feldman2020memorize,
+  title     = {What Neural Networks Memorize and Why: Discovering the Long Tail via Influence Estimation},
+  author    = {Feldman, Vitaly and Zhang, Chiyuan},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2020},
+  note      = {arXiv:2008.03703}
+}
+
+@inproceedings{stephenson2021geometry_memorization,
+  title     = {On the Geometry of Generalization and Memorization in Deep Neural Networks},
+  author    = {Stephenson, Cory and Padhy, Suchismita and Ganesh, Abhinav and Hui, Yue and Tang, Hanlin and Chung, SueYeon},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2021},
+  note      = {arXiv:2105.14602}
+}
+
+@inproceedings{maini2023memorization_localized,
+  title     = {Can Neural Network Memorization Be Localized?},
+  author    = {Maini, Pratyush and Mozer, Michael C. and Sedghi, Hanie and Lipton, Zachary C. and Kolter, J. Zico and Zhang, Chiyuan},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2023},
+  note      = {arXiv:2307.09542}
+}
+
+@inproceedings{jastrzebski2021fisher,
+  title     = {Catastrophic {F}isher Explosion: Early Phase {F}isher Matrix Impacts Generalization},
+  author    = {Jastrzebski, Stanislaw and Arpit, Devansh and Astrand, Oliver and Kerg, Giancarlo B. and Wang, Huan and Xiong, Caiming and Soatto, Stefano and Bengio, Yoshua and Huang, Furong and Cho, Kyunghyun},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2021},
+  note      = {arXiv:2012.14193}
+}
+
+% ============================================================
+%  Hessian Eigenspectrum Analysis
+% ============================================================
+
+@inproceedings{ghorbani2019hessian,
+  title     = {An Investigation into Neural Net Optimization via {H}essian Eigenvalue Density},
+  author    = {Ghorbani, Behrooz and Krishnan, Shankar and Xiao, Ying},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2019},
+  note      = {arXiv:1901.10159}
+}
+
+@article{yao2020pyhessian,
+  title   = {{PyHessian}: Neural Networks Through the Lens of the {H}essian},
+  author  = {Yao, Zhewei and Gholami, Amir and Keutzer, Kurt and Mahoney, Michael W.},
+  journal = {IEEE International Conference on Big Data},
+  year    = {2020},
+  note    = {arXiv:1912.07145}
+}
+
+@inproceedings{chen2021slq,
+  title     = {Analysis of Stochastic {L}anczos Quadrature for Spectrum Approximation},
+  author    = {Chen, Tyler and Trogdon, Thomas and Ubaru, Shashanka},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2021},
+  note      = {arXiv:2105.06595}
+}
+
+@inproceedings{sankar2021deeper_hessian,
+  title     = {A Deeper Look at the {H}essian Eigenspectrum of Deep Neural Networks and its Applications to Regularization},
+  author    = {Sankar, Adepu Ravi and Khasbage, Yash and Vigneswaran, Rahul and Balasubramanian, Vineeth N.},
+  booktitle = {AAAI Conference on Artificial Intelligence},
+  year      = {2021},
+  note      = {arXiv:2012.03801}
+}
+
+@article{gabdullin2025hesd,
+  title   = {The Effects of {H}essian Eigenvalue Spectral Density Type on the Applicability of {H}essian Analysis to Generalization Capability Assessment of Neural Networks},
+  author  = {Gabdullin, Nikita},
+  journal = {arXiv preprint arXiv:2504.17618},
+  year    = {2025}
+}
+
+@article{sagun2016eigenvalues,
+  title   = {Eigenvalues of the {H}essian in Deep Learning: Singularity and Beyond},
+  author  = {Sagun, Levent and Bottou, L{\'e}on and LeCun, Yann},
+  journal = {arXiv preprint arXiv:1611.07476},
+  year    = {2016}
+}
+
+@article{sagun2017empirical,
+  title   = {Empirical Analysis of the {H}essian of Over-Parametrized Neural Networks},
+  author  = {Sagun, Levent and Evci, Utku and Guney, V. Ugur and Dauphin, Yann and Bottou, L{\'e}on},
+  journal = {arXiv preprint arXiv:1706.04454},
+  year    = {2017}
+}
+
+@inproceedings{papyan2019hierarchical,
+  title     = {Measurements of Three-Level Hierarchical Structure in the Outliers in the Spectrum of Deepnet {H}essians},
+  author    = {Papyan, Vardan},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2019}
+}
+
+@article{papyan2020class_structure,
+  title   = {Traces of Class/Cross-Class Structure Pervade Deep Learning Spectra},
+  author  = {Papyan, Vardan},
+  journal = {Journal of Machine Learning Research},
+  volume  = {21},
+  number  = {252},
+  year    = {2020}
+}
+
+@article{fort2019emergent,
+  title   = {Emergent Properties of the Local Geometry of Neural Loss Landscapes},
+  author  = {Fort, Stanislav and Ganguli, Surya},
+  journal = {arXiv preprint arXiv:1910.05929},
+  year    = {2019}
+}
+
+@article{gurari2018tiny_subspace,
+  title   = {Gradient Descent Happens in a Tiny Subspace},
+  author  = {Gur-Ari, Guy and Roberts, Daniel A. and Dyer, Ethan},
+  journal = {arXiv preprint arXiv:1812.04754},
+  year    = {2018}
+}
+
+@article{wu2020dissecting_hessian,
+  title   = {Dissecting {H}essian: Understanding Common Structure of {H}essian in Neural Networks},
+  author  = {Wu, Yikai and Zhu, Xingyu and Wu, Chenwei and Wang, Annie N. and Ge, Rong},
+  journal = {arXiv preprint arXiv:2010.04261},
+  year    = {2020}
+}
+
+@inproceedings{liao2021hessian_spectra,
+  title     = {{H}essian Eigenspectra of More Realistic Nonlinear Models},
+  author    = {Liao, Zhenyu and Mahoney, Michael W.},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2021},
+  note      = {arXiv:2103.01519, Oral}
+}
+
+@article{karakida2019fisher,
+  title   = {Universal Statistics of {F}isher Information in Deep Neural Networks: Mean Field Approach},
+  author  = {Karakida, Ryo and Akaho, Shotaro and Amari, Shun-ichi},
+  journal = {International Conference on Artificial Intelligence and Statistics (AISTATS)},
+  year    = {2019},
+  note    = {arXiv:1806.01316}
+}
+
+% ============================================================
+%  Intrinsic Dimensionality
+% ============================================================
+
+@inproceedings{li2018intrinsic_dimension,
+  title     = {Measuring the Intrinsic Dimension of Objective Landscapes},
+  author    = {Li, Chunyuan and Farber, Heerad and Liu, Rosanne and Yosinski, Jason},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2018}
+}
+
+@article{aghajanyan2020intrinsic,
+  title   = {Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning},
+  author  = {Aghajanyan, Armen and Zettlemoyer, Luke and Gupta, Sonal},
+  journal = {arXiv preprint arXiv:2012.13255},
+  year    = {2020}
+}
+
+% ============================================================
+%  muP, Spectral Condition, and Parameterization
+% ============================================================
+
+@inproceedings{yang2021feature_learning,
+  title     = {Feature Learning in Infinite-Width Neural Networks},
+  author    = {Yang, Greg and Hu, Edward J.},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2021},
+  note      = {arXiv:2011.14522, Tensor Programs IV}
+}
+
+@article{yang2023spectral_condition,
+  title   = {A Spectral Condition for Feature Learning},
+  author  = {Yang, Greg and Simon, James B. and Bernstein, Jeremy},
+  journal = {arXiv preprint arXiv:2310.17813},
+  year    = {2023}
+}
+
+@inproceedings{yang2022mup,
+  title     = {Tensor Programs {V}: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer},
+  author    = {Yang, Greg and Hu, Edward J. and Babuschkin, Igor and Sidor, Szymon and Liu, Xiaodong and Farhi, David and Ryder, Nick and Pachocki, Jakub and Chen, Weizhu and Gao, Jianfeng},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2022},
+  note      = {arXiv:2203.03466}
+}
+
+@inproceedings{noci2024super_consistency,
+  title     = {Super Consistency of Neural Network Landscapes and Learning Rate Transfer},
+  author    = {Noci, Lorenzo and Meterez, Alexandru and Hofmann, Thomas and Orvieto, Antonio},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  note      = {arXiv:2402.17457}
+}
+
+@inproceedings{ishikawa2024mup_second_order,
+  title     = {On the Parameterization of Second-Order Optimization Effective Towards the Infinite Width},
+  author    = {Ishikawa, Satoki and Karakida, Ryo},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  note      = {arXiv:2312.12226}
+}
+
+@inproceedings{haas2024mup2,
+  title     = {{muP}$^2$: Effective Sharpness Aware Minimization Requires Layerwise Perturbation Scaling},
+  author    = {Haas, Moritz and Xu, Jin and Cevher, Volkan and Vankadara, Leena Chennuru},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  note      = {arXiv:2411.00075}
+}
+
+@article{zhao2026muon_mup,
+  title   = {Towards a Principled {M}uon under {muP}: Ensuring Spectral Conditions throughout Training},
+  author  = {Zhao, John},
+  journal = {arXiv preprint arXiv:2601.01306},
+  year    = {2026}
+}
+
+@article{xie2026spectral_sphere,
+  title   = {Controlled {LLM} Training on Spectral Sphere},
+  author  = {Xie, Tian and Luo, Haoming and Tang, Haoyu and Hu, Yiwen and Liu, Jason Klein and Ren, Qingnan and Wang, Yang and Zhao, Wayne Xin and Yan, Rui and Su, Bing and Luo, Chong and Guo, Baining},
+  journal = {arXiv preprint arXiv:2601.08393},
+  year    = {2026}
+}
+
+@article{yang2020neural_matrix,
+  title   = {Tensor Programs {III}: Neural Matrix Laws},
+  author  = {Yang, Greg},
+  journal = {arXiv preprint arXiv:2009.10685},
+  year    = {2020}
+}
+
+% ============================================================
+%  Transformers and Adaptive Methods
+% ============================================================
+
+@inproceedings{zhang2024transformers_adam,
+  title     = {Why Transformers Need Adam: A {H}essian Perspective},
+  author    = {Zhang, Yushun and Chen, Congliang and Li, Ziniu and Ding, Tian and Wu, Chenwei and Ye, Yinyu and Luo, Zhi-Quan and Sun, Ruoyu},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  note      = {arXiv:2402.16788}
+}
+
+@inproceedings{kunstner2023noise_adam,
+  title     = {Noise Is Not the Main Factor Behind the Gap Between {SGD} and Adam on Transformers, but Sign Descent Might Be},
+  author    = {Kunstner, Frederik and Chen, Jacques and Lavington, Jonathan Wilder and Schmidt, Mark},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2023},
+  note      = {arXiv:2304.13960}
+}
+
+@article{yoshida2025preconditioning_features,
+  title   = {How Does Preconditioning Guide Feature Learning in Deep Neural Networks?},
+  author  = {Yoshida, Kotaro and Nitanda, Atsushi},
+  journal = {arXiv preprint arXiv:2509.25637},
+  year    = {2025}
+}
+
+% ============================================================
+%  Second-Order Optimizers: Sharpness and Generalization Concerns
+% ============================================================
+
+@inproceedings{shin2025sassha,
+  title     = {{SASSHA}: Sharpness-aware Adaptive Second-order Optimization with Stable {H}essian Approximation},
+  author    = {Shin, Dahun and Lee, Dongyeop and Chung, Jinseok and Lee, Namhoon},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2025},
+  note      = {arXiv:2502.18153}
+}
+
+@article{jiang2026preconditioned,
+  title   = {On the Convergence Behavior of Preconditioned Gradient Descent Toward the Rich Learning Regime},
+  author  = {Jiang, Shuai and Voronin, Alexey and Cyr, Eric and Southworth, Ben},
+  journal = {arXiv preprint arXiv:2601.03162},
+  year    = {2026}
+}
+
+@inproceedings{chen2020closing_gap,
+  title     = {Closing the Generalization Gap of Adaptive Gradient Methods in Training Deep Neural Networks},
+  author    = {Chen, Jinghui and Zhou, Dongruo and Tang, Yiqi and Yang, Ziyan and Cao, Yuan and Gu, Quanquan},
+  booktitle = {International Joint Conference on Artificial Intelligence (IJCAI)},
+  year      = {2020},
+  note      = {arXiv:1806.06763}
+}
+
+@article{kaur2022hessian_generalization,
+  title   = {On the Maximum {H}essian Eigenvalue and Generalization},
+  author  = {Kaur, Simran and Cohen, Jeremy and Lipton, Zachary C.},
+  journal = {arXiv preprint arXiv:2206.10654},
+  year    = {2022}
+}
+
+% ============================================================
+%  SAM + Preconditioning
+% ============================================================
+
+@inproceedings{singh2025functional_sam,
+  title     = {Avoiding Spurious Sharpness Minimization Broadens Applicability of {SAM}},
+  author    = {Singh, Sidak Pal and Mobahi, Hossein and Agarwala, Atish and Dauphin, Yann Nicolas},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2025},
+  note      = {arXiv:2502.02407}
+}
+
+@inproceedings{agarwala2023sam_eigenvalue,
+  title     = {{SAM} Operates Far From Home: Eigenvalue Regularization as a Dynamical Phenomenon},
+  author    = {Agarwala, Atish and Dauphin, Yann},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2023},
+  note      = {arXiv:2302.08692}
+}
+
+@article{zhang2025preconditioned_sam,
+  title   = {Preconditioned Sharpness-Aware Minimization: Unifying Analysis and a Novel Learning Algorithm},
+  author  = {Zhang, Yilang and Li, Bingcong and Giannakis, Georgios B.},
+  journal = {arXiv preprint arXiv:2501.06603},
+  year    = {2025}
+}
+
+@article{schapiro2024sam_ood,
+  title   = {Towards Understanding the Role of Sharpness-Aware Minimization Algorithms for Out-of-Distribution Generalization},
+  author  = {Schapiro, Samuel and Zhao, Han},
+  journal = {arXiv preprint arXiv:2412.05169},
+  year    = {2024}
+}
+
+@article{luo2024eigensam,
+  title   = {Explicit Eigenvalue Regularization Improves Sharpness-Aware Minimization},
+  author  = {Luo, Haocheng and Truong, Tuan and Pham, Tung and others},
+  journal = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year    = {2024},
+  note    = {arXiv:2501.12666}
+}
+
+% ============================================================
+%  Scaling and Practical Evaluations
+% ============================================================
+
+@article{chen2025scale_second_order,
+  title   = {How to Scale Second-Order Optimization},
+  author  = {Chen, Zixi and Qiu, Shikai and Phan, Hoang and Lei, Qi and Wilson, Andrew Gordon},
+  journal = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year    = {2025},
+  note    = {OpenReview: Ei6IsmxYrb}
+}
+
+@article{abreu2025gauss_newton,
+  title   = {The Potential of Second-Order Optimization for {LLM}s: A Study with Full {G}auss-{N}ewton},
+  author  = {Abreu, Natalie and Vyas, Nikhil and Kakade, Sham and Morwani, Depen},
+  journal = {arXiv preprint arXiv:2510.09378},
+  year    = {2025}
+}
+
+@article{wang2025muon_memory,
+  title   = {Muon Outperforms Adam in Tail-End Associative Memory Learning},
+  author  = {Wang, Shuche and Zhang, Fengzhuo and Li, Jiaxiang and Du, Cunxiao and Du, Chao and Pang, Tianyu and Yang, Zhuoran and Hong, Mingyi and Tan, Vincent Y.F.},
+  journal = {arXiv preprint arXiv:2509.26030},
+  year    = {2025}
+}
+
+@article{ma2025muon_preconditioning,
+  title   = {Preconditioning Benefits of Spectral Orthogonalization in {M}uon},
+  author  = {Ma, Jianhao and Huang, Yu and Chi, Yuejie and Chen, Yuxin},
+  journal = {arXiv preprint arXiv:2601.13474},
+  year    = {2025}
+}
+
+@article{liu2025muon_scalable,
+  title   = {Muon is Scalable for {LLM} Training},
+  author  = {Liu, Jingyuan and Su, Jianlin and others},
+  journal = {arXiv preprint arXiv:2502.16982},
+  year    = {2025}
+}
+
+@article{essentialai2025muon,
+  title   = {Practical Efficiency of {M}uon for Pretraining},
+  author  = {{Essential AI}},
+  journal = {arXiv preprint arXiv:2505.02222},
+  year    = {2025}
+}
+
+@article{renyi2025sharpness,
+  title   = {Renyi Sharpness: A Novel Sharpness that Strongly Correlates with Generalization},
+  author  = {Anonymous},
+  journal = {arXiv preprint arXiv:2510.07758},
+  year    = {2025}
+}
+
+@inproceedings{eschenhagen2025purifying,
+  title   = {Purifying Shampoo: Investigating Shampoo's Heuristics by Decomposing its Preconditioner},
+  author  = {Eschenhagen, Runa and Defazio, Aaron and Lee, Tsung-Hsien and Turner, Richard E. and Shi, Hao-Jun Michael},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year    = {2025},
+  note    = {arXiv:2506.03595}
+}
+
+@inproceedings{george2018kfac_modern,
+  title     = {Kronecker-Factored Approximate Curvature for Modern Neural Network Architectures},
+  author    = {George, Thomas and others},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023},
+  note      = {arXiv:2311.00636}
+}
+
+@article{scott2025basin_stability,
+  title   = {Designing Preconditioners for {SGD}: Local Conditioning, Noise Floors, and Basin Stability},
+  author  = {Scott, Mitchell and Xu, Tianshi and Tang, Ziyuan and Pichette-Emmons, Alexandra and Ye, Qiang and Saad, Yousef and Xi, Yuanzhe},
+  journal = {arXiv preprint arXiv:2511.19716},
+  year    = {2025}
+}

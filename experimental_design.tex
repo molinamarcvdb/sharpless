@@ -1,0 +1,44 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{hyperref}
+\usepackage{booktabs}
+
+\title{Experimental Framework: Eigenspectrum-Equalizing Optimizers and Memorization}
+\author{Research Assistant}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+This document outlines the experimental structure required to test the hypothesis that eigenspectrum-equalizing optimizers (e.g., Shampoo, Muon, SOAP, Sophia) promote memorization and sharper minima by amplifying parameter directions associated with small eigenvalues.
+
+\section{Core Analytical Pillars}
+
+\subsection{Curvature \& Flatness Analysis}
+\begin{itemize}
+    \item \textbf{Hessian Eigenspectrum Tracking}: Compute the top eigenvalues ($\lambda_{\text{max}}$) and the trace of the Hessian ($\text{Tr}(H)$) throughout training. The hypothesis predicts these optimizers converge to regions with higher Euclidean curvature than SGD or Adam.
+    \item \textbf{Loss Surface Visualization}: Utilize 1D and 2D loss surface interpolation to compare the local geometry around the minima found by these optimizers versus baseline methods.
+\end{itemize}
+
+\subsection{Generalization vs. Memorization Probe}
+\begin{itemize}
+    \item \textbf{C-Score \& Data Influence}: Categorize training samples by difficulty. Measure if these optimizers disproportionately accelerate the fitting of outliers and noisy labels (high C-scores).
+    \item \textbf{Generalization Gap}: Quantitatively track the divergence between training and validation loss in late-stage training.
+    \item \textbf{Spectral Norms}: Monitor the spectral norm of weight matrices to detect transitions toward higher-rank configurations favoring memorization.
+\end{itemize}
+
+\subsection{Noise \& Stability Ablation}
+\begin{itemize}
+    \item \textbf{Synthetic Noise Injection}: Test if adding anisotropic noise (mimicking SGD) can rescue these optimizers from sharp minima.
+    \item \textbf{Edge-of-Stability (EoS) Monitoring}: Track if methods operate at the $2/\eta$ boundary and whether they bypass standard self-stabilization mechanisms.
+\end{itemize}
+
+\section{Proposed Implementation}
+Initial tests should target architectures and datasets defined in \texttt{eigenspectrum\_optimizers\_memorization.tex}, specifically focusing on Transformers and ResNets using datasets such as TinyImageNet or C4.
+
+\end{document}

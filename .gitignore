@@ -1,0 +1,31 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# IDE / tool configs
+.omnilib/
+
+# PDF (generated from LaTeX)
+*.pdf
+
+# Experiment artifacts
+data/
+checkpoints/
+results/
+figures/
+wandb/
+
+# LaTeX build
+*.synctex.gz
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
